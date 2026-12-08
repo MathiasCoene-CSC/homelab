@@ -1,0 +1,35 @@
+
+services:
+  traefik:
+    image: traefik:v3.6.1
+    container_name: traefik
+    restart: unless-stopped
+    command:
+      - "--api.dashboard=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+    ports:
+      - "80:80"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - proxy
+
+  static-site:
+    image: nginx:1.27-alpine
+    container_name: static-site
+    restart: unless-stopped
+    volumes:
+      - ./services/static-site/html:/usr/share/nginx/html:ro
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.static-site.rule=Host(`localhost`)"
+      - "traefik.http.routers.static-site.entrypoints=web"
+      - "traefik.http.services.static-site.loadbalancer.server.port=80"
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    name: homelab-proxy
