@@ -36,7 +36,7 @@ services:
     container_name: homepage
     restart: unless-stopped
     environment:
-      HOMEPAGE_ALLOWED_HOSTS: homepage.localhost
+      HOMEPAGE_ALLOWED_HOSTS: homepage.localhost,homepage:3000
     volumes:
       - ./services/homepage/config:/app/config
     labels:
@@ -140,7 +140,20 @@ services:
       - proxy
       - opengym-internal
 
-
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    container_name: uptime-kuma
+    restart: unless-stopped
+    volumes:
+      - ./services/uptime-kuma/data:/app/data
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=homelab-proxy"
+      - "traefik.http.routers.uptime-kuma.rule=Host(`status.localhost`)"
+      - "traefik.http.routers.uptime-kuma.entrypoints=web"
+      - "traefik.http.services.uptime-kuma.loadbalancer.server.port=3001"
+    networks:
+      - proxy
 
 networks:
   proxy:
