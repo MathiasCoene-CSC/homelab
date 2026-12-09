@@ -7,3 +7,6 @@ Thumbs.db
 data/
 backups/
 secrets/
+
+# Runtime database files
+/services/booklore/mariadb/config/
