@@ -47,9 +47,109 @@ services:
     networks:
       - proxy
 
+  
+  booklore:
+    image: ghcr.io/booklore-app/booklore:latest
+    container_name: booklore
+    restart: unless-stopped
+    environment:
+      USER_ID: ${APP_USER_ID}
+      GROUP_ID: ${APP_GROUP_ID}
+      TZ: ${TZ}
+      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_USERNAME: ${DB_USER}
+      DATABASE_PASSWORD: ${DB_PASSWORD}
+      DISK_TYPE: ${DISK_TYPE}
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    volumes:
+      - ./services/booklore/data:/app/data
+      - ./services/booklore/books:/books
+      - ./services/booklore/bookdrop:/bookdrop
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:6060/api/v1/healthcheck"]
+      interval: 60s
+      retries: 5
+      start_period: 60s
+      timeout: 10s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.booklore.rule=Host(`books.localhost`)"
+      - "traefik.http.routers.booklore.entrypoints=web"
+      - "traefik.http.services.booklore.loadbalancer.server.port=6060"
+    networks:
+      - proxy
+      - booklore-internal
+
+  mariadb:
+    image: lscr.io/linuxserver/mariadb:11.4.8
+    container_name: mariadb
+    restart: unless-stopped
+    environment:
+      PUID: ${DB_USER_ID}
+      PGID: ${DB_GROUP_ID}
+      TZ: ${TZ}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./services/booklore/mariadb/config:/config
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - booklore-internal
+
+  opengym-api:
+    image: ghcr.io/duartesantos8/opengym-api:latest
+    restart: unless-stopped
+    env_file:
+      - ./services/opengym/.env
+    environment:
+      PORT: 3000
+      DATA_DIR: /data
+      TRUST_PROXY: 1
+    volumes:
+      - ./services/opengym/data:/data
+    networks:
+      - opengym-internal
+
+  opengym-web:
+    image: ghcr.io/duartesantos8/opengym-web:latest
+    restart: unless-stopped
+    depends_on:
+      - opengym-api
+    environment:
+      NGINX_PORT: 80
+      BACKEND: opengym-api
+      PORT: 3000
+      RESOLVER: 127.0.0.11
+      BASE_PATH: ""
+      MEDIA_UPLOAD_MAX: 112m
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.opengym.rule=Host(`fit.localhost`)"
+      - "traefik.http.routers.opengym.entrypoints=web"
+      - "traefik.http.services.opengym.loadbalancer.server.port=80"
+      - "traefik.docker.network=homelab-proxy"
+    networks:
+      - proxy
+      - opengym-internal
 
 
 
 networks:
   proxy:
     name: homelab-proxy
+    
+  booklore-internal:
+    name: homelab-booklore-internal
+    internal: true
+
+  opengym-internal:
+    name: homelab-opengym-internal
+    internal: true
