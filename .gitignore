@@ -10,3 +10,9 @@ secrets/
 
 # Runtime database files
 /services/booklore/mariadb/config/
+
+
+# BookLore boeken en uploads
+/services/booklore/books/
+/services/booklore/data/
+/services/booklore/mariadb/config/
