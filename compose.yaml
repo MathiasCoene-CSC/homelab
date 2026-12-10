@@ -84,6 +84,10 @@ services:
       - "traefik.http.routers.booklore.entrypoints=web"
       - "traefik.http.services.booklore.loadbalancer.server.port=6060"
       - traefik.docker.network=homelab-proxy
+      - traefik.http.routers.booklore.middlewares=authentik@docker
+      - traefik.http.middlewares.authentik.forwardauth.address=http://authentik-server:9000/outpost.goauthentik.io/auth/traefik
+      - traefik.http.middlewares.authentik.forwardauth.trustForwardHeader=true
+      - traefik.http.middlewares.authentik.forwardauth.authResponseHeaders=X-authentik-username,X-authentik-groups,X-authentik-email,X-authentik-name,X-authentik-uid
     networks:
       - proxy
       - booklore-internal

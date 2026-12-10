@@ -16,3 +16,8 @@ secrets/
 /services/booklore/books/
 /services/booklore/data/
 /services/booklore/mariadb/config/
+
+# Authentik database en persistente data
+/services/authentik/postgres/
+/services/authentik/media/
+/services/authentik/templates/
