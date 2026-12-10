@@ -155,6 +155,24 @@ services:
     networks:
       - proxy
 
+  journal-db:
+    image: postgres:17-alpine
+    container_name: journal-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${JOURNAL_DB_NAME}
+      POSTGRES_USER: ${JOURNAL_DB_USER}
+      POSTGRES_PASSWORD: ${JOURNAL_DB_PASSWORD}
+    volumes:
+      - ./services/journal/postgres/data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${JOURNAL_DB_USER} -d ${JOURNAL_DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - journal-internal
+
 networks:
   proxy:
     name: homelab-proxy
@@ -165,4 +183,8 @@ networks:
 
   opengym-internal:
     name: homelab-opengym-internal
+    internal: true
+
+  journal-internal:
+    name: homelab-journal-internal
     internal: true
