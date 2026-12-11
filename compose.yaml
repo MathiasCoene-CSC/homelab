@@ -196,6 +196,7 @@ services:
       DB_NAME: ${JOURNAL_DB_NAME}
       DB_USER: ${JOURNAL_DB_USER}
       DB_PASSWORD: ${JOURNAL_DB_PASSWORD}
+      JOURNAL_SECRET_KEY: ${JOURNAL_SECRET_KEY}
     depends_on:
       journal-db:
         condition: service_healthy
@@ -205,6 +206,10 @@ services:
       - "traefik.http.routers.journal.rule=Host(`journal.localhost`)"
       - "traefik.http.routers.journal.entrypoints=web"
       - "traefik.http.services.journal.loadbalancer.server.port=5000"
+      - "traefik.http.routers.journal.middlewares=authentik@docker"
+      - "traefik.http.middlewares.authentik.forwardauth.address=http://authentik-server:9000/outpost.goauthentik.io/auth/traefik"
+      - "traefik.http.middlewares.authentik.forwardauth.trustForwardHeader=true"
+      - "traefik.http.middlewares.authentik.forwardauth.authResponseHeaders=X-authentik-username,X-authentik-groups,X-authentik-email,X-authentik-name,X-authentik-uid"
     networks:
       - proxy
       - journal-internal
