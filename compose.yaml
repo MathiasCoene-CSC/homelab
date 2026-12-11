@@ -183,6 +183,33 @@ services:
     networks:
       - journal-internal
 
+
+  journal-app:
+    build:
+      context: ./services/journal
+      dockerfile: Dockerfile
+    container_name: journal-app
+    restart: unless-stopped
+    environment:
+      DB_HOST: journal-db
+      DB_PORT: 5432
+      DB_NAME: ${JOURNAL_DB_NAME}
+      DB_USER: ${JOURNAL_DB_USER}
+      DB_PASSWORD: ${JOURNAL_DB_PASSWORD}
+    depends_on:
+      journal-db:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=homelab-proxy"
+      - "traefik.http.routers.journal.rule=Host(`journal.localhost`)"
+      - "traefik.http.routers.journal.entrypoints=web"
+      - "traefik.http.services.journal.loadbalancer.server.port=5000"
+    networks:
+      - proxy
+      - journal-internal
+
+
   authentik-db:
     image: postgres:16-alpine
     container_name: authentik-db
